@@ -548,7 +548,11 @@ const online = () => S.st.auth && (S.st.st === "CONNECTED" || S.st.sim);
 const kv = o => o.map(([a, b]) => `<span>${esc(a)}</span><b>${esc(b)}</b>`).join("");
 
 /* ---------- Offline Command Queue (safe non-momentary commands only) ---------- */
+// Momentary outputs must be held by the finger. A plain cmd() sends no hold id,
+// which the firmware rejects as "Bad data in command", so route them to the hold buttons instead.
+const MOMENTARY_ON = new Set(["IGN_ON", "HORN_GND_ON", "HORN_POS_ON", "HORN_PRESS"]);
 function cmd(n) {
+  if (MOMENTARY_ON.has(n)) return toast("Press and hold the START or HORN button", true);
   if (!online()) {
     if (NEVER_QUEUE.has(n)) {
       return toast("Connect first (safety: momentary commands are never queued)", true);
@@ -695,16 +699,20 @@ $("#ign").onclick = () => {
   if (!S.relay.armed) cmd("ARM_START");
 };
 let holdTimer = null;
+let holdNo = 0;   // every press gets its own hold id; the firmware refuses a re-press that reuses the last ended id
 $$(".hold").forEach(b => {
   const onCmd = b.dataset.hold || "IGN_ON", offCmd = b.dataset.off || "IGN_OFF";
+  let hid = 0;
   const start = e => {
     e.preventDefault();
     if (!online()) return;
     if (b.id === "ign" && !S.relay.armed) return;
+    holdNo = (holdNo % 250) + 1;   // cycles 1..250, never 0, never repeats back-to-back
+    hid = holdNo;
     b.classList.add("on");
-    call("hold", { id: C[onCmd], hid: 1 });
     clearInterval(holdTimer);
-    holdTimer = setInterval(() => call("hold", { id: C[onCmd], hid: 1 }), 180);
+    call("hold", { id: C[onCmd], hid });
+    holdTimer = setInterval(() => call("hold", { id: C[onCmd], hid }), 180);
   };
   const stop = () => {
     if (!b.classList.contains("on")) return;
