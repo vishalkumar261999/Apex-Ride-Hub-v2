@@ -1,0 +1,8 @@
+{
+  "name": "Apex Ride Hub",
+  "description": "Bajaj Pulsar NS400Z electronics cockpit featuring 11-channel relay control, tilt security, 3D IMU telemetry, listen-only CAN Bus Explorer, signal analysis, custom decoders, and offline simulation mode.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
